@@ -13,6 +13,8 @@ stable machine fields such as `message_id` and `service`.
 - Console, JSON, and multi-sink in the core package; `MinLevel` gives each sink its own level.
 - Process-wide default logger with a one-call `rotation.Configure` setup.
 - Integrated i18n and log rotation.
+- `loglevel` picks the level from a flag, an environment variable or the terminal.
+- `logtest` captures the default logger's records in a test.
 - Configurable console prefixes, service prefix, and colors.
 - Optional context as the last log argument for per-request language.
 - Translation coverage checks with `Translator.Verify`.
@@ -91,8 +93,23 @@ concurrent use, and the logger discards a sink's error.
 | `MultiSink(sinks...)` | every record to each sink |
 | `MinLevel(sink, level)` | records at `level` or above to `sink` |
 | `rotation.New(opts)` | JSON to `opts.Directory/opts.Filename`, rotated daily at `RotateAt` and by `MaxSizeMB`; old files compressed with `gzip` unless `Compression` says `none` or `zstd`, and any other value is an error; writes after `Close` are dropped |
+| `rotation.Deferred` | the same file, from `Open` on; until then it holds the records in memory |
 
 `rotation.Configure` uses the same defaults as `rotation.New`.
+
+`rotation.Deferred` is for a program that must not touch the log file at once,
+such as a second instance that hands over to the first and ends. `Set` gives the
+options as soon as they are known, `Open` writes the held records and creates the
+file, and `Path` names it before that. `Close` opens the file if `Open` never ran,
+so a failed start still reaches it; without a `Directory` it drops the records.
+
+```go
+file := &rotation.Deferred{}
+s99logger.SetDefault(s99logger.New(s99logger.MultiSink(console, file), opts), file)
+file.Set(rotation.Options{Directory: dir, Filename: "app.log"})
+// Once this process is known to be the one that runs:
+err := file.Open()
+```
 
 ## slog
 
@@ -104,6 +121,29 @@ its sink; a `MinLevel` sink further down may still drop it.
 
 ```go
 slog.SetDefault(slog.New(s99logger.Default().SlogHandler("runtime")))
+```
+
+## Level choice
+
+`loglevel.Choose(named, env, terminal)` returns the level and where it came from:
+the flag when given, then the environment variable's value, else debug on a
+terminal and info otherwise. The program reads its own flag and variable. A value
+that is not a level is left in `Ignored`, so the program can say so.
+
+```go
+choice := loglevel.Choose(flag, os.Getenv("APP_LOG"), term.IsTerminal(int(os.Stderr.Fd())))
+```
+
+## Tests
+
+`logtest.Capture(t)` sends the default logger's records to the test and puts the
+previous logger back when it ends, so that test must not run in parallel. `Of(id)`
+returns the records of one event, and `Get(key)` an attribute as text.
+
+```go
+records := logtest.Capture(t)
+// ...
+if lines := records.Of("server_starting"); len(lines) != 1 { ... }
 ```
 
 ## Examples
