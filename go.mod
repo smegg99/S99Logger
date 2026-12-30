@@ -10,4 +10,4 @@ require (
 	golang.org/x/text v0.32.0
 )
 
-require github.com/klauspost/compress v1.17.11 // indirect
+require github.com/klauspost/compress v1.17.11

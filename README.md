@@ -13,6 +13,7 @@ stable machine fields such as `message_id` and `service`.
 - Console, JSON, and multi-sink in the core package; `MinLevel` gives each sink its own level.
 - Process-wide default logger with a one-call `rotation.Configure` setup.
 - Integrated i18n and log rotation.
+- `rotation.Read` returns the records of a rotated JSON log, filtered or as they arrive.
 - `loglevel` picks the level from a flag, an environment variable or the terminal.
 - `logtest` captures the default logger's records in a test.
 - Configurable console prefixes, service prefix, and colors.
@@ -109,6 +110,19 @@ s99logger.SetDefault(s99logger.New(s99logger.MultiSink(console, file), opts), fi
 file.Set(rotation.Options{Directory: dir, Filename: "app.log"})
 // Once this process is known to be the one that runs:
 err := file.Open()
+```
+
+## Reading a log file
+
+`rotation.Read` returns the records that a rotating sink wrote, oldest first and
+through the rotated files. `Last`, `Since` and `MinLevel` choose the records, and
+`Follow` goes on with new ones until the context ends. A record keeps its id and
+attributes, so a `Translator` can word it again in the reader's language.
+
+```go
+for record, err := range rotation.Read(ctx, rotation.ReadOptions{Path: path, Last: 100}) {
+    // ...
+}
 ```
 
 ## slog
