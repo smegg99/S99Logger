@@ -76,3 +76,11 @@ func (t *Translator) Translate(_ context.Context, lang string, event s99logger.E
 	}
 	return msg, nil
 }
+
+// Reword says a stored record in lang. A record without words here keeps its text.
+func (t *Translator) Reword(lang string, rec s99logger.Record) s99logger.Record {
+	if text, err := t.Translate(context.Background(), lang, s99logger.NewEvent(rec.MessageID, rec.Attrs...)); err == nil {
+		rec.Message = text
+	}
+	return rec
+}

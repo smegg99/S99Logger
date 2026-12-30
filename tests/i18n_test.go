@@ -45,6 +45,23 @@ func TestI18nLoadsEmbeddedJSON(t *testing.T) {
 	}
 }
 
+func TestI18nRewordsStoredRecords(t *testing.T) {
+	tr := newTranslator(t)
+	name := []s99logger.Attr{s99logger.String("name", "Karol")}
+	for _, tc := range []struct {
+		rec  s99logger.Record
+		want string
+	}{
+		{s99logger.Record{MessageID: "greeting", Message: "Hello Karol", Attrs: name}, "Cześć Karol"},
+		{s99logger.Record{MessageID: "gone", Message: "an event of another version", Attrs: name}, "an event of another version"},
+		{s99logger.Record{MessageID: "greeting", Message: "Hello you"}, "Hello you"},
+	} {
+		if got := tr.Reword("pl", tc.rec); got.Message != tc.want {
+			t.Errorf("%s: got %q, want %q", tc.rec.MessageID, got.Message, tc.want)
+		}
+	}
+}
+
 func TestI18nLoadsEmbeddedTOML(t *testing.T) {
 	tr, err := i18n.New(i18n.Options{
 		DefaultLanguage: "en",

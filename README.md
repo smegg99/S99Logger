@@ -117,7 +117,7 @@ err := file.Open()
 `rotation.Read` returns the records that a rotating sink wrote, oldest first and
 through the rotated files. `Last`, `Since` and `MinLevel` choose the records, and
 `Follow` goes on with new ones until the context ends. A record keeps its id and
-attributes, so a `Translator` can word it again in the reader's language.
+attributes, so `Translator.Reword` can say it again in the reader's language.
 
 ```go
 for record, err := range rotation.Read(ctx, rotation.ReadOptions{Path: path, Last: 100}) {
